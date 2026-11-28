@@ -1,0 +1,17 @@
+{
+ "id": "sparshnagpal/aerojev-public-mix",
+ "title": "aerojev-public-mix",
+ "code_file": "aerojev-public-mix.py",
+ "language": "python",
+ "kernel_type": "script",
+ "is_private": true,
+ "enable_gpu": false,
+ "enable_tpu": false,
+ "enable_internet": true,
+ "dataset_sources": [
+  "sparshnagpal/aerojev-bundle"
+ ],
+ "kernel_sources": [],
+ "competition_sources": [],
+ "model_sources": []
+}

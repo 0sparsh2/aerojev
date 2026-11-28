@@ -320,6 +320,16 @@ def _general_build():
     ]}
 
 
+
+def _public_mix():
+    """The public part of the general training mix (general/public.py): 9 licence-checked sources read at pinned
+    Hub commits, converted to decision questions, filtered against tier C, label-capped and temperature-balanced.
+    CPU only, no key. The converted data stays in the kernel output."""
+    return {"_gpu": False, "0": [
+        {"kind": "cmd", "cmd": "{PY} tests/test_general_public.py", "required": True},
+        {"kind": "cmd", "cmd": "{PY} -m general.public --out {OUT}/public --cache /tmp/public-src", "required": True},
+    ]}
+
 KERNELS = {
     # zero-shot logit readout, no training: the JEV-CPU / SemIf setting
     "baselines": {
@@ -442,6 +452,7 @@ KERNELS = {
     # CPU kernel: general decision data, Phase 0: NIM-grown wording, then pilot-size builds with all checks
     "general-gen": _general_gen(),
     "general-build": _general_build(),
+    "public-mix": _public_mix(),
     "ladder-smoke": _ladder(smoke=True),
     # x86 CPU latency suite (no GPU); inputs are the training kernels' outputs (adapters + GGUFs)
     "cpu-bench": {

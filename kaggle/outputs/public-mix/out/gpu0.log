@@ -1,0 +1,19 @@
+
+$ /usr/bin/python3 tests/test_general_public.py
+OK general public: 9 sources, 12 examples from test rows
+[exit 0 after 0s]
+
+$ /usr/bin/python3 -m general.public --out /kaggle/working/out/public --cache /tmp/public-src
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+civil_comments         records  400000  examples  89906  kept   4919  dropped: not converted 325214, long/empty 0, duplicate 910, tier C overlap 36
+measuring_hate_speech  records   39565  examples  59103  kept   4919  dropped: not converted 1819, long/empty 0, duplicate 112, tier C overlap 0
+helpsteer2             records   20324  examples  36212  kept   4919  dropped: not converted 0, long/empty 2197, duplicate 21, tier C overlap 0
+bias_in_bios           records  150000  examples 149835  kept   4918  dropped: not converted 0, long/empty 0, duplicate 165, tier C overlap 0
+go_emotions            records   43410  examples  35724  kept   4918  dropped: not converted 7102, long/empty 0, duplicate 584, tier C overlap 39
+bitext_support         records   26872  examples  24072  kept   4918  dropped: not converted 0, long/empty 0, duplicate 2800, tier C overlap 0
+pubmedqa_labeled       records    1000  examples   1000  kept    791  dropped: not converted 0, long/empty 0, duplicate 0, tier C overlap 0
+pubmedqa_artificial    records  100000  examples  99956  kept   4918  dropped: not converted 0, long/empty 16, duplicate 28, tier C overlap 0
+qasc                   records    8134  examples   7555  kept   4780  dropped: not converted 0, long/empty 0, duplicate 579, tier C overlap 0
+40000 examples, all checks pass
+-> /kaggle/working/out/public
+[exit 0 after 144s]

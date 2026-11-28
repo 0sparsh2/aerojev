@@ -221,6 +221,77 @@ rows, labels and our scoring code match the benchmarks'.
 * **The MASSIVE question is in English** for every language, as the benchmark asked it.
 * **These are published Jev 1.13 answers.** A Jev 1.14 spot check (about 300 calls) is optional and not run.
 
+## Public data (plan, section 6.2)
+
+`public.py` turns permissively licensed public datasets into decision questions. The examples use the same format
+as the generated data, with domain `public/<source>` and format `public`. They add real text, and decision kinds the
+generated domains lack. Public data only trains; there is no test split.
+
+```bash
+python -m general.public --list          # sources, the ones considered and rejected (and why), excluded benchmarks
+python -m general.public --sample 60     # each source's first rows via the HF datasets-server: no download
+python -m general.public --out DIR       # full build from pinned files (Kaggle kernel public-mix)
+```
+
+| Source | Licence (its card) | Becomes |
+|---|---|---|
+| `civil_comments` | CC0 | is it toxic (yes/no, with the annotators' share as `target`); which kind |
+| `measuring_hate_speech` | CC BY 4.0 | supportive / neutral / hateful (score); which group it targets |
+| `helpsteer2` | CC BY 4.0 | two of helpfulness, correctness, coherence, complexity, verbosity (0-4) |
+| `bias_in_bios` | MIT | occupation from a biography (6-12 of 28 options) |
+| `go_emotions` | Apache-2.0 | emotion: 6-10 of 28, Ekman's 7 groups, or 4 sentiments |
+| `bitext_support` | CDLA-Sharing 1.0 | customer intent (6-12 of 27) or area (11) |
+| `pubmedqa_labeled` | MIT | yes / no / maybe from an abstract (expert labels) |
+| `pubmedqa_artificial` | MIT | yes / no from an abstract |
+| `qasc` | CC BY 4.0 | 8-way choice that two given facts settle |
+
+**Rules, enforced in code:**
+* **Licence:** the source's own card must state CC0, CC BY, MIT, Apache-2.0 or CDLA-Sharing 1.0. CDLA-Sharing leaves
+  "Results", such as a trained model, unrestricted.
+  * Rejected: share-alike, non-commercial, research-only and unstated licences.
+  * Also rejected: text written by a model whose terms restrict training competitors. ProsocialDialog is out for
+    this (GPT-3).
+* **No benchmark data:**
+  * Never a source: any dataset of tier C or of the Jev Decision Index public suite (all 44 of its sources), any
+    dataset derived from them (SLURP and HWU64 behind MASSIVE, Rotten Tomatoes behind SST), OpenDecisions,
+    LegalBench or RAFT. Checked on every run.
+  * Records that match a tier C text, or share half their 8-grams with one, are dropped.
+* **Balance:**
+  * Within each question, no answer holds more than max(0.3, 1.3 / answers seen) of the examples.
+  * At most 8,000 examples per source.
+  * 40,000 examples in all, spread over the sources by temperature 2.
+* **Provenance:** every file is read at a pinned Hub commit. Each example records its `source`, `licence` and
+  `source_label`. `SOURCES.md`, with attribution, is written next to the data.
+
+**Considered and not used:** the full list, with reasons, is in `--list`.
+* **DecisionBank:** the plan's main candidate. Its card says "Do not use this data commercially", and it contains
+  tier C and Index datasets.
+* **CLINC150 and ContractNLI:** both are Index benchmarks.
+
+**Same skill, different data:**
+* GoEmotions' Ekman groups resemble tier C's emotion task: sadness, joy, love, anger, fear, surprise.
+* PubMedQA resembles the Index's NLI4CT (clinical trials).
+
+These are different datasets, so nothing leaks. Each source's `family` tag (in `stats.json`) lets a run leave a
+family out to measure the effect.
+
+**First full build (2026-11-28, Kaggle `public-mix`, 144 s on CPU):**
+
+* **Size:** 40,000 examples, 38,809 train and 1,191 val. Every example passes the checks.
+* **Mix:** about 4,900 from each source. QASC gave 4,780, and PubMedQA's expert-labelled set gave all 791 that
+  survive the label cap.
+* **Tier C filter:** dropped 75 records, 36 from Civil Comments and 39 from GoEmotions (short texts that match tier
+  C texts).
+* **Other drops:**
+  * 2,197 HelpSteer2 records are over 4,000 characters, so they are dropped rather than cut.
+  * Bitext repeats itself: 2,800 duplicate messages.
+* **Balance:** the largest answer share is at most 0.30 in single-answer choice questions (bios occupation:
+  professor 0.29) and about 0.65 in yes/no ones. Civil Comments' "toxic" question is 36% yes after down-sampling
+  non-toxic comments.
+* **Where it is kept:** the data stays in the kernel output. `kaggle/outputs/public-mix/` keeps the logs,
+  `stats.json` and `SOURCES.md`.
+* **Not yet in the pilot mix:** how much public data to mix with the generated data is a Phase 1 choice.
+
 ## Adding a domain
 
 Copy a module in `domains/` and keep the three-step order: **facts → rules → text**. Labels are never read from text.
@@ -252,11 +323,17 @@ Built:
 * the spec format, renderer, composer, input contract and build checks;
 * the NIM client, and the NIM bank generator with rule checks and a judge;
 * all 22 pilot domains (table above): 15 training, 3 dev-unseen and 4 test-unseen;
+* loaders for the reused benchmarks (tier C), and the public-data converter;
 * tests.
 
 Next, in plan order:
 1. Done: wording and prose for all 22 domains (run 3 above).
 2. Done: loaders for the reused Jev benchmarks, system-one-benchmark and elcronos (section above).
-3. A public-dataset converter.
+3. Done: the public-data converter (section above).
 4. Done: checkpoint and resume in `train/train_encoder.py` (recipe in `kaggle/README.md`).
-5. Confirm the Jev Decision Index submission rules.
+5. Done: the Jev Decision Index submission rules are confirmed (plan, section 7.1). A 150M encoder is eligible. The
+   weights must be on the Hub, public or shared with the maintainers, because they run the private parts.
+
+Every listed Phase 0 item is done. Before the Phase 1 pilot can train, one piece is missing: a trainer for arm A
+(option markers) and arm B (letters) on these examples. `train/train_encoder.py` only has the 9 fixed aerospace
+heads. A CPU dry run of that trainer closes Phase 0.

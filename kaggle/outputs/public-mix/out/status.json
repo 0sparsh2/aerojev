@@ -1,0 +1,22 @@
+[
+ {
+  "gpu": 0,
+  "job": {
+   "kind": "cmd",
+   "cmd": "{PY} tests/test_general_public.py",
+   "required": true
+  },
+  "rc": 0,
+  "seconds": 0
+ },
+ {
+  "gpu": 0,
+  "job": {
+   "kind": "cmd",
+   "cmd": "{PY} -m general.public --out {OUT}/public --cache /tmp/public-src",
+   "required": true
+  },
+  "rc": 0,
+  "seconds": 144
+ }
+]

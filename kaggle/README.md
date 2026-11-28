@@ -121,6 +121,7 @@ All are private, under `sparshnagpal/aerojev-<name>`. The rounds are described i
 | `int8diag` | x86 CPU | why int8 fails on x86 without VNNI | `encoder`, `ultra` | `results/int8diag/int8_x86.md` |
 | `int8fix` | x86 CPU | lossless weight-only recipes; the shipped int8 file | `int8diag`; dataset `aerojev-shipped-ettin` | `results/int8diag/int8_x86.md` |
 | `general-build` | x86 CPU | builds and checks the pilot data from wording and prose made elsewhere; no API key | dataset `aerojev-general-text` | kernel output only; `general/README.md` |
+| `public-mix` | x86 CPU | public decision data (`general/public.py`): 9 licence-checked sources at pinned Hub commits, filtered against tier C, balanced; no API key | – | kernel output only; `general/README.md` |
 | `general-gen` | x86 CPU | general decision data: NIM-grown wording (`general/gen_banks.py`), prose (`general/gen_prose.py`), pilot builds and checks | Kaggle Secret `NVIDIA_API_KEY`; started from the editor | kernel output only (generated text is not redistributed); `general/README.md` |
 
 **Private datasets:**
