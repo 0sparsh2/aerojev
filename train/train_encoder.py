@@ -17,13 +17,30 @@ averaged in log-probability). Adds distill_weight * T^2 * KL(teacher_T || studen
 Writes, like train.train + eval.evaluate do:
   <out>/summary.json, <out>/train_log.jsonl, <out>/model/ (fp16 weights, heads, tokenizer, label map)
   <results>/preds_<set>.jsonl and <results>/metrics.json (with temperatures fitted on val)
+
+Checkpoint and resume (for Kaggle's 12 h sessions; kaggle/README.md has the recipe):
+  --time-budget H   past H hours, save <out>/ckpt and exit with code 75 (PAUSED). The hours count from the Kaggle
+                    kernel's start ($AEROJEV_SESSION_START, set by kaggle/runner.py) when set, else from this
+                    process's start, so a job late in a kernel's queue does not overrun the session.
+  --ckpt-every N    also save <out>/ckpt every N optimizer steps (crash safety)
+  --session-steps N pause after N steps in this session (to test a resume chain cheaply)
+  --resume DIR      continue from a checkpoint: a ckpt/ directory or the run directory holding it, read-only is
+                    fine (e.g. a previous kernel's output under /kaggle/input). "auto" resumes from <out>/ckpt when
+                    there is one and starts fresh otherwise.
+A checkpoint holds the weights, the best weights so far, optimizer, scheduler, loss scaler, every random state, the
+record order and the log, so a resumed run takes exactly the steps an uninterrupted one would (bit-identical on CPU;
+tests/test_train_resume.py). Resuming checks that the data, teacher files and training settings are unchanged. About
+4x the fp32 model on disk (2.4 GB at 150M); <out>/ckpt is deleted when the run finishes unless --keep-ckpt.
 """
 
 import argparse
+import hashlib
 import json
 import math
 import os
 import random
+import shutil
+import sys
 import time
 
 import torch
@@ -148,7 +165,52 @@ def accuracy(preds):
     return sum(p["keys"][max(range(len(p["logits"])), key=p["logits"].__getitem__)] == p["gold"] for p in preds) / len(preds)
 
 
-def main():
+PAUSED = 75  # exit code of a run that saved a checkpoint and stopped early (sysexits EX_TEMPFAIL)
+# settings a resumed run must share with the checkpoint (paths may differ between machines; contents are hashed)
+FIXED = ("epochs", "lr", "head_lr", "batch", "max_len", "warmup_ratio", "weight_decay", "ordinal_weight", "pool",
+         "distill_weight", "distill_temp", "eval_every", "val_limit", "limit", "max_steps", "seed", "log_every")
+
+
+def file_digest(paths):
+    h = hashlib.sha1()
+    for p in paths:
+        with open(p, "rb") as f:
+            for chunk in iter(lambda: f.read(1 << 20), b""):
+                h.update(chunk)
+    return h.hexdigest()
+
+
+def find_ckpt(path):
+    """The newest complete checkpoint at path (a checkpoint directory, or a run directory holding ckpt/), or None.
+    A save cut short leaves ckpt.tmp or ckpt.old beside ckpt; state.json is written last, so any with it is whole."""
+    found = []
+    for d in (path, os.path.join(path, "ckpt")):
+        for c in (d, d + ".tmp", d + ".old"):
+            if os.path.isfile(os.path.join(c, "state.json")):
+                found.append((json.load(open(os.path.join(c, "state.json")))["step"], c))
+    return max(found)[1] if found else None
+
+
+def save_ckpt(path, model, best_state, trainer, state, log_path):
+    """Write the checkpoint to path.tmp, then swap it in, so an interrupted save never destroys the last good one."""
+    tmp, old = path + ".tmp", path + ".old"
+    shutil.rmtree(tmp, ignore_errors=True)
+    os.makedirs(tmp)
+    torch.save(model.state_dict(), os.path.join(tmp, "model.pt"))
+    if best_state is not None:
+        torch.save(best_state, os.path.join(tmp, "best.pt"))
+    torch.save(trainer, os.path.join(tmp, "trainer.pt"))
+    shutil.copy(log_path, os.path.join(tmp, "train_log.jsonl"))
+    json.dump(state, open(os.path.join(tmp, "state.json"), "w"), indent=1)  # last: marks the checkpoint complete
+    shutil.rmtree(old, ignore_errors=True)
+    if os.path.exists(path):
+        os.rename(path, old)
+    os.rename(tmp, path)
+    shutil.rmtree(old, ignore_errors=True)
+
+
+def main(argv=None):
+    session_start = float(os.environ.get("AEROJEV_SESSION_START") or time.time())
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", required=True)
     ap.add_argument("--out", required=True)
@@ -173,11 +235,24 @@ def main():
     ap.add_argument("--max-steps", type=int)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
-    args = ap.parse_args()
+    ap.add_argument("--log-every", type=int, default=50, help="optimizer steps between training-loss log lines")
+    ap.add_argument("--time-budget", type=float, help="hours; past it, save <out>/ckpt and exit with code 75")
+    ap.add_argument("--ckpt-every", type=int, default=0, help="also save <out>/ckpt every N optimizer steps")
+    ap.add_argument("--session-steps", type=int, help="pause after this many optimizer steps in this session")
+    ap.add_argument("--resume", help="checkpoint (or run) directory to continue from; 'auto': <out>/ckpt if present")
+    ap.add_argument("--keep-ckpt", action="store_true", help="keep <out>/ckpt after the run finishes")
+    args = ap.parse_args(argv)
     os.makedirs(args.out, exist_ok=True)
     os.makedirs(args.results, exist_ok=True)
     torch.manual_seed(args.seed)
     rng = random.Random(args.seed)
+    ckpt_dir = os.path.join(args.out, "ckpt")
+    ckpt = None
+    if args.resume:
+        ckpt = find_ckpt(ckpt_dir if args.resume == "auto" else args.resume)
+        if ckpt is None and args.resume != "auto":
+            raise SystemExit(f"--resume {args.resume}: no complete checkpoint there")
+        print(f"resuming from {ckpt}" if ckpt else "no checkpoint in --out: starting fresh", flush=True)
 
     tok = AutoTokenizer.from_pretrained(args.model)
     model = EncoderDecider(args.model, args.pool).to(args.device).train()
@@ -202,10 +277,41 @@ def main():
     use_amp = args.device.startswith("cuda")
     scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
 
-    log = open(os.path.join(args.out, "train_log.jsonl"), "w")
-    best, best_state, step, seen, t0, val_s = -1.0, None, 0, 0, time.time(), 0.0
+    fixed = {k: getattr(args, k.replace("-", "_")) for k in FIXED} | {"teacher": bool(args.teacher)}
+    digest = file_digest([os.path.join(args.data, f"{n}.jsonl") for n in ("train", "val")]
+                         + (args.teacher.split(",") if args.teacher else []))
+    log_path = os.path.join(args.out, "train_log.jsonl")
+    log = open(log_path, "w")
+    best, best_state, step, seen, elapsed, val_s = -1.0, None, 0, 0, 0.0, 0.0
     cost = {"q_tokens": 0, "attn_pairs": 0}
-    order, run_loss, run_acc, run_n, bad = [], 0.0, 0, 0, 0
+    order, run_loss, run_acc, run_n, bad, sessions = [], 0.0, 0, 0, 0, []
+    if ckpt:
+        st = json.load(open(os.path.join(ckpt, "state.json")))
+        diff = {k: (st["fixed"].get(k), v) for k, v in fixed.items() if st["fixed"].get(k) != v}
+        if diff or st["digest"] != digest:
+            raise SystemExit(f"{ckpt} was made with other settings {{name: (checkpoint, now)}}: {diff}"
+                             if diff else f"{ckpt} was made from other data or teacher files")
+        if st["model"] != args.model:
+            print(f"note: checkpoint base model {st['model']!r}, now {args.model!r}", flush=True)
+        model.load_state_dict(torch.load(os.path.join(ckpt, "model.pt"), map_location=args.device))
+        if os.path.exists(os.path.join(ckpt, "best.pt")):
+            best_state = torch.load(os.path.join(ckpt, "best.pt"), map_location="cpu")
+        tr = torch.load(os.path.join(ckpt, "trainer.pt"), map_location="cpu")
+        opt.load_state_dict(tr["opt"])
+        sched.load_state_dict(tr["sched"])
+        if tr["scaler"] and use_amp:  # a disabled (CPU) scaler saves {} and ignores loads
+            scaler.load_state_dict(tr["scaler"])
+        rng.setstate(tr["python_rng"])
+        torch.set_rng_state(tr["torch_rng"])
+        if tr["cuda_rng"] and torch.cuda.is_available() and len(tr["cuda_rng"]) == torch.cuda.device_count():
+            torch.cuda.set_rng_state_all(tr["cuda_rng"])
+        order = tr["order"]
+        step, seen, best, elapsed, val_s, cost, bad, sessions = (st[k] for k in (
+            "step", "seen", "best", "elapsed", "val_s", "cost", "bad", "sessions"))
+        run_loss, run_acc, run_n = st["run"]
+        log.writelines(open(os.path.join(ckpt, "train_log.jsonl")).readlines())
+        print(f"resumed at step {step}/{total_steps} ({len(sessions)} earlier session(s))", flush=True)
+    start_step, t0 = step, time.time() - elapsed
     while step < total_steps:
         if len(order) < args.batch:
             order += rng.sample(range(len(train)), len(train))
@@ -232,8 +338,8 @@ def main():
         run_loss += loss.item()
         run_acc += correct
         run_n += len(rows) * len(KEYS)
-        if step % 50 == 0:
-            rec = {"step": step, "records": seen, "loss": run_loss / 50, "train_acc": run_acc / run_n,
+        if step % args.log_every == 0:
+            rec = {"step": step, "records": seen, "loss": run_loss / args.log_every, "train_acc": run_acc / run_n,
                    "elapsed_s": time.time() - t0}
             print(json.dumps(rec), flush=True)
             log.write(json.dumps(rec) + "\n")
@@ -247,7 +353,28 @@ def main():
             if acc > best:
                 best = acc
                 best_state = {k: v.detach().to("cpu", copy=True) for k, v in model.state_dict().items()}
+        pause = step < total_steps and bool(
+            args.session_steps and step - start_step >= args.session_steps
+            or args.time_budget is not None and time.time() - session_start > args.time_budget * 3600)
+        if pause or args.ckpt_every and step % args.ckpt_every == 0 and step < total_steps:
+            log.flush()
+            t = time.time()
+            save_ckpt(ckpt_dir, model, best_state, {
+                "opt": opt.state_dict(), "sched": sched.state_dict(), "scaler": scaler.state_dict(),
+                "python_rng": rng.getstate(), "torch_rng": torch.get_rng_state(),
+                "cuda_rng": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else [], "order": order,
+            }, {"step": step, "total_steps": total_steps, "seen": seen, "best": best, "elapsed": t - t0,
+                "val_s": val_s, "cost": cost, "bad": bad, "run": [run_loss, run_acc, run_n],
+                "sessions": sessions + [[start_step, step]], "fixed": fixed, "digest": digest, "model": args.model},
+                log_path)
+            t0 += time.time() - t  # saving is not training time
+            print(json.dumps({"step": step, "checkpoint": ckpt_dir, "save_s": round(time.time() - t, 1)}), flush=True)
+        if pause:
+            log.close()
+            print(f"paused at step {step}/{total_steps}; continue with --resume {ckpt_dir}", flush=True)
+            sys.exit(PAUSED)
     elapsed = time.time() - t0
+    sessions = sessions + [[start_step, step]]
     model.load_state_dict(best_state)
 
     save_decider(model, tok, os.path.join(args.out, "model"), args.model, args.max_len)
@@ -278,8 +405,12 @@ def main():
                "model_dims": {"num_hidden_layers": cfg.num_hidden_layers, "hidden_size": cfg.hidden_size,
                               "intermediate_size": cfg.intermediate_size, "attn_width": cfg.hidden_size,
                               "block_params": enc_params - emb, "full_ft": True, "encoder": True},
-               "device": torch.cuda.get_device_name() if use_amp else args.device, "args": vars(args)},
+               "device": torch.cuda.get_device_name() if use_amp else args.device, "sessions": sessions,
+               "args": vars(args)},
               open(os.path.join(args.out, "summary.json"), "w"), indent=1)
+    if not args.keep_ckpt:  # kept until here, so a run cut off in the final evaluation can still resume
+        for c in (ckpt_dir, ckpt_dir + ".tmp", ckpt_dir + ".old"):
+            shutil.rmtree(c, ignore_errors=True)
     print(f"done. best val acc {best:.3f}", flush=True)
 
 

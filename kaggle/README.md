@@ -67,6 +67,35 @@ A kernel spec in `KERNELS` maps queue ids to lists of jobs. Keys starting with `
 * `_kernel_sources` mounts other kernels' outputs (for example, adapters from a training kernel).
 * `_datasets` mounts extra private datasets.
 
+## Runs longer than one session
+
+Kaggle stops a session at 12 hours. The encoder trainer (`train/train_encoder.py`) can stop cleanly before that and
+continue in another kernel. The decoder trainer (`train/train.py`) cannot.
+
+1. **Give the training job a budget:** `--time-budget H`, in hours.
+   * The hours count from the kernel's start: `runner.py` sets `$AEROJEV_SESSION_START`. So a job late in a queue
+     gets only what is left of the session.
+   * Choose H as 12 minus what the rest of the session needs, such as the final evaluation, exports and later
+     jobs, plus a margin. For example, 10.5.
+2. **Past the budget,** the trainer saves `out/runs/<name>/ckpt` and exits with code **75**.
+   * `status.json` shows `rc: 75` for that job.
+   * With `required: True`, the queue stops there, so jobs that need the finished model don't run on an
+     unfinished one.
+   * The kernel then ends normally, so its output is kept.
+3. **Continue in a new kernel,** for example `<round>-r1`:
+   * set `_kernel_sources` to the paused kernel;
+   * keep only the paused jobs;
+   * add `--resume {GGUF:runs/<name>/ckpt}` to each, with the same budget.
+
+   The trainer refuses to resume if the settings, data or teacher files differ from the checkpoint's. Each
+   continuation saves its own checkpoint, so the chain can go on (`-r2`, ...).
+
+The checkpoint holds the weights, the best weights so far, the optimizer, the scheduler, the random states, the
+record order and the log. It takes about 4× the fp32 model on disk (2.4 GB at 150M), which counts toward the 20 GB
+output limit. It is deleted when the run finishes, unless `--keep-ckpt` is set. `--ckpt-every N` also saves every N
+steps. `tests/test_train_resume.py` checks that a run cut into three sessions ends bit-identical to one
+uninterrupted run (on CPU, with a tiny random model).
+
 ## Kernels
 
 All are private, under `sparshnagpal/aerojev-<name>`. The rounds are described in `docs/EXPERIMENTS.md`.

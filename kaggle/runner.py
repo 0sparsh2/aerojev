@@ -166,6 +166,8 @@ def worker(gpu, jobs, status):
 
 
 def main():
+    # the session clock for jobs' time budgets (train/train_encoder.py --time-budget): Kaggle stops a session at 12 h
+    os.environ.setdefault("AEROJEV_SESSION_START", str(time.time()))
     setup()
     status = []
     threads = [threading.Thread(target=worker, args=(int(g), q, status)) for g, q in JOBS.items()]

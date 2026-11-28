@@ -258,5 +258,5 @@ Next, in plan order:
 1. Done: wording and prose for all 22 domains (run 3 above).
 2. Done: loaders for the reused Jev benchmarks, system-one-benchmark and elcronos (section above).
 3. A public-dataset converter.
-4. Checkpoint and resume in `train/train_encoder.py`.
+4. Done: checkpoint and resume in `train/train_encoder.py` (recipe in `kaggle/README.md`).
 5. Confirm the Jev Decision Index submission rules.
