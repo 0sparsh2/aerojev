@@ -1,6 +1,6 @@
 # General decision models: research and plan
 
-Status (2026-11-28): **Phase 0 under way** (`general/`, see `general/README.md`).
+Status (2026-12-23): **Phase 0 done; Phase 1 (pilot) next** (`general/`, see `general/README.md`).
 
 **Built and dry-run on CPU:**
 * the domain-spec format with validation;
@@ -41,10 +41,16 @@ checks. DecisionBank turned out not to be usable commercially (section 6.2).
 **Decision Index rules confirmed (2026-11-28):** a 150M encoder is eligible. The weights must be on the Hub,
 public or shared with the maintainers, and the run must not truncate anything (section 7.1).
 
-**Still missing before the pilot:** a trainer for arms A and B on these examples. `train/train_encoder.py` has only
-the 9 fixed aerospace heads.
+**Trainer and CPU dry run (2026-12-23):** `train/train_general.py` trains arm A (option markers) and arm B
+(masked-word letters) on any mix of generated and public data, with checkpoint and resume. The `general-dry` kernel ran
+both arms on Ettin-150M and UltraBERT-150M for 30 steps on the full pilot mix: 125,509 examples, 24 domains. Every
+run finished; one paused and resumed. Fewer than 0.05% of examples exceed the 1,024-token training cap. A step at
+batch 8 takes 21-23 s on Kaggle's CPU. Details are in `general/README.md`.
 
-Nothing has been trained yet. Every hour, size and cost below is an estimate
+**Still missing before the pilot can pass Gate 1:** an evaluation script that runs a saved general model on aerospace
+gold (plain-question variant) and the tier C tasks. Arm B needs grouped passes for more than 26 options.
+
+Nothing has been trained beyond the 30-step dry run. Every hour, size and cost below is an estimate
 unless it cites a measurement from this repo or a published source.
 
 Decisions taken so far:

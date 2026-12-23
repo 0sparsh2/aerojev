@@ -1,0 +1,79 @@
+{
+ "model": "dmis-lab/UltraBERT-150M",
+ "arm": "letters",
+ "sets": {
+  "data/val": {
+   "n": 100,
+   "accuracy": 0.45,
+   "by_type": {
+    "choice": 0.2,
+    "score": 0.1111,
+    "noul": 0.7708
+   },
+   "generated": 0.45,
+   "public": null,
+   "ece": 0.1516,
+   "rule_following": 0.0,
+   "pairs": 9,
+   "unsupported": {},
+   "sec_per_example": 0.6407,
+   "tokens_median": 163,
+   "tokens_max": 322,
+   "over_train_len": 0
+  },
+  "data/test": {
+   "n": 100,
+   "accuracy": 0.48,
+   "by_type": {
+    "choice": 0.2917,
+    "score": 0.1333,
+    "noul": 0.8043
+   },
+   "generated": 0.48,
+   "public": null,
+   "ece": 0.138,
+   "rule_following": 0.0,
+   "pairs": 7,
+   "unsupported": {},
+   "sec_per_example": 0.6067,
+   "tokens_median": 162,
+   "tokens_max": 320,
+   "over_train_len": 0
+  },
+  "data/dev_unseen": {
+   "n": 100,
+   "accuracy": 0.33,
+   "by_type": {
+    "choice": 0.3673,
+    "noul": 0.2941
+   },
+   "generated": 0.33,
+   "public": null,
+   "ece": 0.2107,
+   "rule_following": 0.0,
+   "pairs": 6,
+   "unsupported": {},
+   "sec_per_example": 0.596,
+   "tokens_median": 158,
+   "tokens_max": 295,
+   "over_train_len": 0
+  },
+  "public/val": {
+   "n": 100,
+   "accuracy": 0.13,
+   "by_type": {
+    "choice": 0.13
+   },
+   "generated": null,
+   "public": 0.13,
+   "ece": 0.0384,
+   "rule_following": null,
+   "pairs": 0,
+   "unsupported": {},
+   "sec_per_example": 0.47,
+   "tokens_median": 135,
+   "tokens_max": 232,
+   "over_train_len": 0
+  }
+ }
+}

@@ -1,0 +1,79 @@
+{
+ "model": "jhu-clsp/ettin-encoder-150m",
+ "arm": "markers",
+ "sets": {
+  "data/val": {
+   "n": 100,
+   "accuracy": 0.52,
+   "by_type": {
+    "choice": 0.24,
+    "score": 0.3333,
+    "noul": 0.7708
+   },
+   "generated": 0.52,
+   "public": null,
+   "ece": 0.1144,
+   "rule_following": 0.0,
+   "pairs": 9,
+   "unsupported": {},
+   "sec_per_example": 0.5033,
+   "tokens_median": 145,
+   "tokens_max": 283,
+   "over_train_len": 0
+  },
+  "data/test": {
+   "n": 100,
+   "accuracy": 0.5,
+   "by_type": {
+    "choice": 0.1667,
+    "score": 0.3333,
+    "noul": 0.7826
+   },
+   "generated": 0.5,
+   "public": null,
+   "ece": 0.116,
+   "rule_following": 0.0,
+   "pairs": 7,
+   "unsupported": {},
+   "sec_per_example": 0.4909,
+   "tokens_median": 144,
+   "tokens_max": 279,
+   "over_train_len": 0
+  },
+  "data/dev_unseen": {
+   "n": 100,
+   "accuracy": 0.24,
+   "by_type": {
+    "choice": 0.1837,
+    "noul": 0.2941
+   },
+   "generated": 0.24,
+   "public": null,
+   "ece": 0.2005,
+   "rule_following": 0.0,
+   "pairs": 6,
+   "unsupported": {},
+   "sec_per_example": 0.4964,
+   "tokens_median": 144,
+   "tokens_max": 269,
+   "over_train_len": 0
+  },
+  "public/val": {
+   "n": 100,
+   "accuracy": 0.09,
+   "by_type": {
+    "choice": 0.09
+   },
+   "generated": null,
+   "public": 0.09,
+   "ece": 0.0758,
+   "rule_following": null,
+   "pairs": 0,
+   "unsupported": {},
+   "sec_per_example": 0.3968,
+   "tokens_median": 123,
+   "tokens_max": 223,
+   "over_train_len": 0
+  }
+ }
+}

@@ -330,6 +330,28 @@ def _public_mix():
         {"kind": "cmd", "cmd": "{PY} -m general.public --out {OUT}/public --cache /tmp/public-src", "required": True},
     ]}
 
+
+def _general_dry():
+    """Phase 0's last item (plan, section 10): the general trainer, both arms, on the real backbones and the real
+    pilot data, on a CPU. Generated data: general-build's data/ (run 3 wording and prose); public: public-mix. A few
+    steps each, then a small evaluation; the Ettin arm A run is cut into two sessions (pause, then --resume auto).
+    Checks that everything runs and gives the token lengths, unsupported counts and seconds per step on real text.
+    Its accuracies mean nothing. The models are deleted at the end; logs, metrics and predictions stay."""
+    data = "$(dirname {GGUF:data/train.jsonl}),$(dirname {GGUF:public/train.jsonl})"
+    common = ("--max-steps 30 --batch 8 --eval-every 15 --val-limit 64 --eval-limit 100 --log-every 5 "
+              "--device cpu --max-len 1024")
+    jobs = [{"kind": "cmd", "cmd": "{PY} tests/test_train_general.py", "required": True}]
+    for b, model, lr in (("ettin", "jhu-clsp/ettin-encoder-150m", "5e-5"), ("ultra", "dmis-lab/UltraBERT-150M", "3e-5")):
+        for arm in ("markers", "letters"):
+            run = (f"{{PY}} -m train.train_general --arm {arm} --model {model} --lr {lr} --data {data} "
+                   f"--out {{OUT}}/runs/dry-{b}-{arm} --results {{OUT}}/results/dry-{b}-{arm} {common}")
+            if b == "ettin" and arm == "markers":  # paused at step 15 (exit code 75), then resumed
+                run = f"{run} --session-steps 15; [ $? -eq 75 ] && {run} --resume auto"
+            jobs.append({"kind": "cmd", "cmd": run})
+    jobs.append({"kind": "cmd", "cmd": "rm -rf {OUT}/runs/*/model"})
+    return {"_gpu": False, "_kernel_sources": [f"{USER}/aerojev-general-build", f"{USER}/aerojev-public-mix"],
+            "0": jobs}
+
 KERNELS = {
     # zero-shot logit readout, no training: the JEV-CPU / SemIf setting
     "baselines": {
@@ -453,6 +475,8 @@ KERNELS = {
     "general-gen": _general_gen(),
     "general-build": _general_build(),
     "public-mix": _public_mix(),
+    # CPU kernel: the general trainer (arms A and B) on Ettin and UltraBERT, a few steps on the pilot data
+    "general-dry": _general_dry(),
     "ladder-smoke": _ladder(smoke=True),
     # x86 CPU latency suite (no GPU); inputs are the training kernels' outputs (adapters + GGUFs)
     "cpu-bench": {

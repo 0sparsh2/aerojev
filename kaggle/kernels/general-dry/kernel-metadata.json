@@ -1,0 +1,20 @@
+{
+ "id": "sparshnagpal/aerojev-general-dry",
+ "title": "aerojev-general-dry",
+ "code_file": "aerojev-general-dry.py",
+ "language": "python",
+ "kernel_type": "script",
+ "is_private": true,
+ "enable_gpu": false,
+ "enable_tpu": false,
+ "enable_internet": true,
+ "dataset_sources": [
+  "sparshnagpal/aerojev-bundle"
+ ],
+ "kernel_sources": [
+  "sparshnagpal/aerojev-general-build",
+  "sparshnagpal/aerojev-public-mix"
+ ],
+ "competition_sources": [],
+ "model_sources": []
+}

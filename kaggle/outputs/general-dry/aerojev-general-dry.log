@@ -1,0 +1,64 @@
+[{"stream_name":"stdout","time":4479.54360753,"data":"[\n"}
+,{"stream_name":"stdout","time":4479.543979849,"data":" {\n"}
+,{"stream_name":"stdout","time":4479.543990986,"data":"  \"gpu\": 0,\n"}
+,{"stream_name":"stdout","time":4479.543995565,"data":"  \"job\": {\n"}
+,{"stream_name":"stdout","time":4479.543999887,"data":"   \"kind\": \"cmd\",\n"}
+,{"stream_name":"stdout","time":4479.544004132,"data":"   \"cmd\": \"{PY} tests/test_train_general.py\",\n"}
+,{"stream_name":"stdout","time":4479.544008255,"data":"   \"required\": true\n"}
+,{"stream_name":"stdout","time":4479.544011853,"data":"  },\n"}
+,{"stream_name":"stdout","time":4479.544016595,"data":"  \"rc\": 0,\n"}
+,{"stream_name":"stdout","time":4479.54401934,"data":"  \"seconds\": 17\n"}
+,{"stream_name":"stdout","time":4479.544023253,"data":" },\n"}
+,{"stream_name":"stdout","time":4479.54402668,"data":" {\n"}
+,{"stream_name":"stdout","time":4479.544030247,"data":"  \"gpu\": 0,\n"}
+,{"stream_name":"stdout","time":4479.544034139,"data":"  \"job\": {\n"}
+,{"stream_name":"stdout","time":4479.544037755,"data":"   \"kind\": \"cmd\",\n"}
+,{"stream_name":"stdout","time":4479.544082806,"data":"   \"cmd\": \"{PY} -m train.train_general --arm markers --model jhu-clsp/ettin-encoder-150m --lr 5e-5 --data $(dirname {GGUF:data/train.jsonl}),$(dirname {GGUF:public/train.jsonl}) --out {OUT}/runs/dry-ettin-markers --results {OUT}/results/dry-ettin-markers --max-steps 30 --batch 8 --eval-every 15 --val-limit 64 --eval-limit 100 --log-every 5 --device cpu --max-len 1024 --session-steps 15; [ $? -eq 75 ] \u0026\u0026 {PY} -m train.train_general --arm markers --model jhu-clsp/ettin-encoder-150m --lr 5e-5 --data $(dirname {GGUF:data/train.jsonl}),$(dirname {GGUF:public/train.jsonl}) --out {OUT}/runs/dry-ettin-markers --results {OUT}/results/dry-ettin-markers --max-steps 30 --batch 8 --eval-every 15 --val-limit 64 --eval-limit 100 --log-every 5 --device cpu --max-len 1024 --resume auto\"\n"}
+,{"stream_name":"stdout","time":4479.544095633,"data":"  },\n"}
+,{"stream_name":"stdout","time":4479.544099478,"data":"  \"rc\": 0,\n"}
+,{"stream_name":"stdout","time":4479.5441033,"data":"  \"seconds\": 1137\n"}
+,{"stream_name":"stdout","time":4479.544107279,"data":" },\n"}
+,{"stream_name":"stdout","time":4479.544111123,"data":" {\n"}
+,{"stream_name":"stdout","time":4479.544113858,"data":"  \"gpu\": 0,\n"}
+,{"stream_name":"stdout","time":4479.544117543,"data":"  \"job\": {\n"}
+,{"stream_name":"stdout","time":4479.544121415,"data":"   \"kind\": \"cmd\",\n"}
+,{"stream_name":"stdout","time":4479.544125442,"data":"   \"cmd\": \"{PY} -m train.train_general --arm letters --model jhu-clsp/ettin-encoder-150m --lr 5e-5 --data $(dirname {GGUF:data/train.jsonl}),$(dirname {GGUF:public/train.jsonl}) --out {OUT}/runs/dry-ettin-letters --results {OUT}/results/dry-ettin-letters --max-steps 30 --batch 8 --eval-every 15 --val-limit 64 --eval-limit 100 --log-every 5 --device cpu --max-len 1024\"\n"}
+,{"stream_name":"stdout","time":4479.544130793,"data":"  },\n"}
+,{"stream_name":"stdout","time":4479.544134685,"data":"  \"rc\": 0,\n"}
+,{"stream_name":"stdout","time":4479.544138402,"data":"  \"seconds\": 1013\n"}
+,{"stream_name":"stdout","time":4479.544142286,"data":" },\n"}
+,{"stream_name":"stdout","time":4479.544145972,"data":" {\n"}
+,{"stream_name":"stdout","time":4479.544149661,"data":"  \"gpu\": 0,\n"}
+,{"stream_name":"stdout","time":4479.544153645,"data":"  \"job\": {\n"}
+,{"stream_name":"stdout","time":4479.544157512,"data":"   \"kind\": \"cmd\",\n"}
+,{"stream_name":"stdout","time":4479.544161462,"data":"   \"cmd\": \"{PY} -m train.train_general --arm markers --model dmis-lab/UltraBERT-150M --lr 3e-5 --data $(dirname {GGUF:data/train.jsonl}),$(dirname {GGUF:public/train.jsonl}) --out {OUT}/runs/dry-ultra-markers --results {OUT}/results/dry-ultra-markers --max-steps 30 --batch 8 --eval-every 15 --val-limit 64 --eval-limit 100 --log-every 5 --device cpu --max-len 1024\"\n"}
+,{"stream_name":"stdout","time":4479.544176989,"data":"  },\n"}
+,{"stream_name":"stdout","time":4479.544180772,"data":"  \"rc\": 0,\n"}
+,{"stream_name":"stdout","time":4479.544184542,"data":"  \"seconds\": 1103\n"}
+,{"stream_name":"stdout","time":4479.544188306,"data":" },\n"}
+,{"stream_name":"stdout","time":4479.544192233,"data":" {\n"}
+,{"stream_name":"stdout","time":4479.544196157,"data":"  \"gpu\": 0,\n"}
+,{"stream_name":"stdout","time":4479.544200163,"data":"  \"job\": {\n"}
+,{"stream_name":"stdout","time":4479.544204022,"data":"   \"kind\": \"cmd\",\n"}
+,{"stream_name":"stdout","time":4479.544209621,"data":"   \"cmd\": \"{PY} -m train.train_general --arm letters --model dmis-lab/UltraBERT-150M --lr 3e-5 --data $(dirname {GGUF:data/train.jsonl}),$(dirname {GGUF:public/train.jsonl}) --out {OUT}/runs/dry-ultra-letters --results {OUT}/results/dry-ultra-letters --max-steps 30 --batch 8 --eval-every 15 --val-limit 64 --eval-limit 100 --log-every 5 --device cpu --max-len 1024\"\n"}
+,{"stream_name":"stdout","time":4479.544214823,"data":"  },\n"}
+,{"stream_name":"stdout","time":4479.544218794,"data":"  \"rc\": 0,\n"}
+,{"stream_name":"stdout","time":4479.544222708,"data":"  \"seconds\": 1156\n"}
+,{"stream_name":"stdout","time":4479.544227054,"data":" },\n"}
+,{"stream_name":"stdout","time":4479.544230982,"data":" {\n"}
+,{"stream_name":"stdout","time":4479.544234608,"data":"  \"gpu\": 0,\n"}
+,{"stream_name":"stdout","time":4479.54423873,"data":"  \"job\": {\n"}
+,{"stream_name":"stdout","time":4479.54424238,"data":"   \"kind\": \"cmd\",\n"}
+,{"stream_name":"stdout","time":4479.544246874,"data":"   \"cmd\": \"rm -rf {OUT}/runs/*/model\"\n"}
+,{"stream_name":"stdout","time":4479.544251218,"data":"  },\n"}
+,{"stream_name":"stdout","time":4479.544254887,"data":"  \"rc\": 0,\n"}
+,{"stream_name":"stdout","time":4479.544258653,"data":"  \"seconds\": 0\n"}
+,{"stream_name":"stdout","time":4479.544262683,"data":" }\n"}
+,{"stream_name":"stdout","time":4479.544266342,"data":"]\n"}
+,{"stream_name":"stderr","time":4482.992203823,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":4482.992243514,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":4483.40357714,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":4483.403613161,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":4484.45499745,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":4486.024784525,"data":"[NbConvertApp] Writing 320703 bytes to __results__.html\n"}
+]

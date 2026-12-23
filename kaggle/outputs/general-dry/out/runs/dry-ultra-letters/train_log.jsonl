@@ -1,0 +1,8 @@
+{"step": 5, "records": 40, "loss": 3.294541049003601, "train_acc": 0.4, "elapsed_s": 103.78595662117004}
+{"step": 10, "records": 80, "loss": 1.317143452167511, "train_acc": 0.4, "elapsed_s": 214.0810263156891}
+{"step": 15, "records": 120, "loss": 1.5419380426406861, "train_acc": 0.25, "elapsed_s": 332.50562930107117}
+{"step": 15, "val_acc": 0.2656}
+{"step": 20, "records": 160, "loss": 1.4539712190628051, "train_acc": 0.325, "elapsed_s": 547.0859680175781}
+{"step": 25, "records": 200, "loss": 1.449604606628418, "train_acc": 0.325, "elapsed_s": 646.3483285903931}
+{"step": 30, "records": 240, "loss": 1.3148763656616211, "train_acc": 0.425, "elapsed_s": 755.0892720222473}
+{"step": 30, "val_acc": 0.3594}

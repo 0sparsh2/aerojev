@@ -1,0 +1,146 @@
+
+$ /usr/bin/python3 tests/test_train_general.py
+[transformers] [1mModernBertModel LOAD REPORT[0m from: /tmp/tmpkjnz4j8i/tiny
+Key               | Status     |  | 
+------------------+------------+--+-
+head.norm.weight  | UNEXPECTED |  | 
+decoder.bias      | UNEXPECTED |  | 
+head.dense.weight | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+[transformers] The new embeddings will be initialized from a multivariate normal distribution that has old embeddings' mean and covariance. As described in this article: https://nlp.stanford.edu/~johnhew/vocab-expansion.html. To disable this, use `mean_resizing=False`
+[transformers] [1mModernBertModel LOAD REPORT[0m from: /tmp/tmpkjnz4j8i/tiny
+Key               | Status     |  | 
+------------------+------------+--+-
+head.norm.weight  | UNEXPECTED |  | 
+decoder.bias      | UNEXPECTED |  | 
+head.dense.weight | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+[transformers] [1mModernBertModel LOAD REPORT[0m from: /tmp/tmpkjnz4j8i/tiny
+Key               | Status     |  | 
+------------------+------------+--+-
+head.norm.weight  | UNEXPECTED |  | 
+decoder.bias      | UNEXPECTED |  | 
+head.dense.weight | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+markers val acc by eval: [0.25, 0.25, 0.25] best 0.25
+letters val acc by eval: [0.0625, 0.0625, 0.0625] best 0.0625
+OK train general: arms A and B train, evaluate, reload; arm A resumes exactly
+[exit 0 after 17s]
+
+$ /usr/bin/python3 -m train.train_general --arm markers --model jhu-clsp/ettin-encoder-150m --lr 5e-5 --data $(dirname /kaggle/input/notebooks/sparshnagpal/aerojev-general-build/out/data/train.jsonl),$(dirname /kaggle/input/notebooks/sparshnagpal/aerojev-public-mix/out/public/train.jsonl) --out /kaggle/working/out/runs/dry-ettin-markers --results /kaggle/working/out/results/dry-ettin-markers --max-steps 30 --batch 8 --eval-every 15 --val-limit 64 --eval-limit 100 --log-every 5 --device cpu --max-len 1024 --session-steps 15; [ $? -eq 75 ] && /usr/bin/python3 -m train.train_general --arm markers --model jhu-clsp/ettin-encoder-150m --lr 5e-5 --data $(dirname /kaggle/input/notebooks/sparshnagpal/aerojev-general-build/out/data/train.jsonl),$(dirname /kaggle/input/notebooks/sparshnagpal/aerojev-public-mix/out/public/train.jsonl) --out /kaggle/working/out/runs/dry-ettin-markers --results /kaggle/working/out/results/dry-ettin-markers --max-steps 30 --batch 8 --eval-every 15 --val-limit 64 --eval-limit 100 --log-every 5 --device cpu --max-len 1024 --resume auto
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[transformers] [1mModernBertModel LOAD REPORT[0m from: jhu-clsp/ettin-encoder-150m
+Key               | Status     |  | 
+------------------+------------+--+-
+head.dense.weight | UNEXPECTED |  | 
+decoder.weight    | UNEXPECTED |  | 
+head.norm.weight  | UNEXPECTED |  | 
+decoder.bias      | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+[transformers] The new embeddings will be initialized from a multivariate normal distribution that has old embeddings' mean and covariance. As described in this article: https://nlp.stanford.edu/~johnhew/vocab-expansion.html. To disable this, use `mean_resizing=False`
+jhu-clsp/ettin-encoder-150m (markers): 125465 of 125509 training examples fit ({'length': 44} left out), 24 domains; 64 val
+{"step": 5, "records": 40, "loss": 1.4784600019454956, "train_acc": 0.325, "elapsed_s": 89.16399717330933}
+{"step": 10, "records": 80, "loss": 1.2024669647216797, "train_acc": 0.325, "elapsed_s": 189.40383672714233}
+{"step": 15, "records": 120, "loss": 1.4241140842437745, "train_acc": 0.2, "elapsed_s": 303.089195728302}
+{"step": 15, "val_acc": 0.3125}
+{"step": 15, "checkpoint": "/kaggle/working/out/runs/dry-ettin-markers/ckpt", "save_s": 2.1}
+paused at step 15/30; continue with --resume /kaggle/working/out/runs/dry-ettin-markers/ckpt
+resuming from /kaggle/working/out/runs/dry-ettin-markers/ckpt
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[transformers] [1mModernBertModel LOAD REPORT[0m from: jhu-clsp/ettin-encoder-150m
+Key               | Status     |  | 
+------------------+------------+--+-
+head.dense.weight | UNEXPECTED |  | 
+decoder.weight    | UNEXPECTED |  | 
+head.norm.weight  | UNEXPECTED |  | 
+decoder.bias      | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+[transformers] The new embeddings will be initialized from a multivariate normal distribution that has old embeddings' mean and covariance. As described in this article: https://nlp.stanford.edu/~johnhew/vocab-expansion.html. To disable this, use `mean_resizing=False`
+jhu-clsp/ettin-encoder-150m (markers): 125465 of 125509 training examples fit ({'length': 44} left out), 24 domains; 64 val
+resumed at step 15/30 (1 earlier session(s))
+{"step": 20, "records": 160, "loss": 1.3663615703582763, "train_acc": 0.375, "elapsed_s": 476.0797553062439}
+{"step": 25, "records": 200, "loss": 1.472730326652527, "train_acc": 0.275, "elapsed_s": 547.4574031829834}
+{"step": 30, "records": 240, "loss": 1.359826683998108, "train_acc": 0.375, "elapsed_s": 682.8920769691467}
+{"step": 30, "val_acc": 0.4219}
+== data/val: acc 0.52  by type {'choice': 0.24, 'score': 0.3333, 'noul': 0.7708}  ece 0.1144  rule-following 0.0 (9 pairs)  unsupported {}
+== data/test: acc 0.5  by type {'choice': 0.1667, 'score': 0.3333, 'noul': 0.7826}  ece 0.116  rule-following 0.0 (7 pairs)  unsupported {}
+== data/dev_unseen: acc 0.24  by type {'choice': 0.1837, 'noul': 0.2941}  ece 0.2005  rule-following 0.0 (6 pairs)  unsupported {}
+== public/val: acc 0.09  by type {'choice': 0.09}  ece 0.0758  rule-following None (0 pairs)  unsupported {}
+done. best val acc 0.422
+[exit 0 after 1137s]
+
+$ /usr/bin/python3 -m train.train_general --arm letters --model jhu-clsp/ettin-encoder-150m --lr 5e-5 --data $(dirname /kaggle/input/notebooks/sparshnagpal/aerojev-general-build/out/data/train.jsonl),$(dirname /kaggle/input/notebooks/sparshnagpal/aerojev-public-mix/out/public/train.jsonl) --out /kaggle/working/out/runs/dry-ettin-letters --results /kaggle/working/out/results/dry-ettin-letters --max-steps 30 --batch 8 --eval-every 15 --val-limit 64 --eval-limit 100 --log-every 5 --device cpu --max-len 1024
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+jhu-clsp/ettin-encoder-150m (letters): 125463 of 125509 training examples fit ({'length': 46} left out), 24 domains; 64 val
+{"step": 5, "records": 40, "loss": 2.464277446269989, "train_acc": 0.3, "elapsed_s": 92.74421787261963}
+{"step": 10, "records": 80, "loss": 1.5956135511398315, "train_acc": 0.175, "elapsed_s": 176.54073882102966}
+{"step": 15, "records": 120, "loss": 1.5570520401000976, "train_acc": 0.475, "elapsed_s": 311.9651463031769}
+{"step": 15, "val_acc": 0.3438}
+{"step": 20, "records": 160, "loss": 1.4416613101959228, "train_acc": 0.35, "elapsed_s": 462.6278293132782}
+{"step": 25, "records": 200, "loss": 1.4825957775115968, "train_acc": 0.35, "elapsed_s": 536.2603657245636}
+{"step": 30, "records": 240, "loss": 1.4716983795166017, "train_acc": 0.25, "elapsed_s": 672.4768757820129}
+{"step": 30, "val_acc": 0.3438}
+== data/val: acc 0.49  by type {'choice': 0.16, 'score': 0.2963, 'noul': 0.7708}  ece 0.1121  rule-following 0.0 (9 pairs)  unsupported {}
+== data/test: acc 0.45  by type {'choice': 0.2083, 'score': 0.2, 'noul': 0.7391}  ece 0.1377  rule-following 0.0 (7 pairs)  unsupported {}
+== data/dev_unseen: acc 0.32  by type {'choice': 0.2653, 'noul': 0.3725}  ece 0.2903  rule-following 0.0 (6 pairs)  unsupported {}
+== public/val: acc 0.16  by type {'choice': 0.16}  ece 0.1962  rule-following None (0 pairs)  unsupported {}
+done. best val acc 0.344
+[exit 0 after 1013s]
+
+$ /usr/bin/python3 -m train.train_general --arm markers --model dmis-lab/UltraBERT-150M --lr 3e-5 --data $(dirname /kaggle/input/notebooks/sparshnagpal/aerojev-general-build/out/data/train.jsonl),$(dirname /kaggle/input/notebooks/sparshnagpal/aerojev-public-mix/out/public/train.jsonl) --out /kaggle/working/out/runs/dry-ultra-markers --results /kaggle/working/out/results/dry-ultra-markers --max-steps 30 --batch 8 --eval-every 15 --val-limit 64 --eval-limit 100 --log-every 5 --device cpu --max-len 1024
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[transformers] [1mUltrabertModel LOAD REPORT[0m from: dmis-lab/UltraBERT-150M
+Key                 | Status     |  | 
+--------------------+------------+--+-
+cls.weight          | UNEXPECTED |  | 
+head.linear1.weight | UNEXPECTED |  | 
+head.linear2.weight | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+[transformers] The new embeddings will be initialized from a multivariate normal distribution that has old embeddings' mean and covariance. As described in this article: https://nlp.stanford.edu/~johnhew/vocab-expansion.html. To disable this, use `mean_resizing=False`
+dmis-lab/UltraBERT-150M (markers): 125452 of 125509 training examples fit ({'length': 57} left out), 24 domains; 64 val
+{"step": 5, "records": 40, "loss": 2.013143467903137, "train_acc": 0.3, "elapsed_s": 96.45080971717834}
+{"step": 10, "records": 80, "loss": 1.3467053413391112, "train_acc": 0.225, "elapsed_s": 209.05730295181274}
+{"step": 15, "records": 120, "loss": 1.3994070291519165, "train_acc": 0.425, "elapsed_s": 337.89336252212524}
+{"step": 15, "val_acc": 0.2812}
+{"step": 20, "records": 160, "loss": 1.4287668704986571, "train_acc": 0.275, "elapsed_s": 513.4075658321381}
+{"step": 25, "records": 200, "loss": 1.4447078227996826, "train_acc": 0.3, "elapsed_s": 601.1258664131165}
+{"step": 30, "records": 240, "loss": 1.3151018619537354, "train_acc": 0.4, "elapsed_s": 719.5127122402191}
+{"step": 30, "val_acc": 0.3594}
+== data/val: acc 0.51  by type {'choice': 0.2, 'score': 0.3333, 'noul': 0.7708}  ece 0.1304  rule-following 0.0 (9 pairs)  unsupported {}
+== data/test: acc 0.46  by type {'choice': 0.1667, 'score': 0.1667, 'noul': 0.8043}  ece 0.1807  rule-following 0.0 (7 pairs)  unsupported {}
+== data/dev_unseen: acc 0.31  by type {'choice': 0.3265, 'noul': 0.2941}  ece 0.1393  rule-following 0.0 (6 pairs)  unsupported {}
+== public/val: acc 0.19  by type {'choice': 0.19}  ece 0.0503  rule-following None (0 pairs)  unsupported {}
+done. best val acc 0.359
+[exit 0 after 1103s]
+
+$ /usr/bin/python3 -m train.train_general --arm letters --model dmis-lab/UltraBERT-150M --lr 3e-5 --data $(dirname /kaggle/input/notebooks/sparshnagpal/aerojev-general-build/out/data/train.jsonl),$(dirname /kaggle/input/notebooks/sparshnagpal/aerojev-public-mix/out/public/train.jsonl) --out /kaggle/working/out/runs/dry-ultra-letters --results /kaggle/working/out/results/dry-ultra-letters --max-steps 30 --batch 8 --eval-every 15 --val-limit 64 --eval-limit 100 --log-every 5 --device cpu --max-len 1024
+dmis-lab/UltraBERT-150M (letters): 125448 of 125509 training examples fit ({'length': 61} left out), 24 domains; 64 val
+{"step": 5, "records": 40, "loss": 3.294541049003601, "train_acc": 0.4, "elapsed_s": 103.78595662117004}
+{"step": 10, "records": 80, "loss": 1.317143452167511, "train_acc": 0.4, "elapsed_s": 214.0810263156891}
+{"step": 15, "records": 120, "loss": 1.5419380426406861, "train_acc": 0.25, "elapsed_s": 332.50562930107117}
+{"step": 15, "val_acc": 0.2656}
+{"step": 20, "records": 160, "loss": 1.4539712190628051, "train_acc": 0.325, "elapsed_s": 547.0859680175781}
+{"step": 25, "records": 200, "loss": 1.449604606628418, "train_acc": 0.325, "elapsed_s": 646.3483285903931}
+{"step": 30, "records": 240, "loss": 1.3148763656616211, "train_acc": 0.425, "elapsed_s": 755.0892720222473}
+{"step": 30, "val_acc": 0.3594}
+== data/val: acc 0.45  by type {'choice': 0.2, 'score': 0.1111, 'noul': 0.7708}  ece 0.1516  rule-following 0.0 (9 pairs)  unsupported {}
+== data/test: acc 0.48  by type {'choice': 0.2917, 'score': 0.1333, 'noul': 0.8043}  ece 0.138  rule-following 0.0 (7 pairs)  unsupported {}
+== data/dev_unseen: acc 0.33  by type {'choice': 0.3673, 'noul': 0.2941}  ece 0.2107  rule-following 0.0 (6 pairs)  unsupported {}
+== public/val: acc 0.13  by type {'choice': 0.13}  ece 0.0384  rule-following None (0 pairs)  unsupported {}
+done. best val acc 0.359
+[exit 0 after 1156s]
+
+$ rm -rf /kaggle/working/out/runs/*/model
+[exit 0 after 0s]

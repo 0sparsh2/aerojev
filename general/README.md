@@ -317,6 +317,54 @@ Copy a module in `domains/` and keep the three-step order: **facts → rules →
 All names in specs are fictional. Do not put confidential data in specs or prompts: generated wording goes through
 NIM, whose trial terms let NVIDIA use prompts.
 
+## Trainer (arms A and B)
+
+`train/train_general.py` trains one model on any mix of directories in this format, for example the generated pilot
+data plus the public data. The arms follow plan section 5.2:
+* **Arm A (`--arm markers`):** adds the token `[OPT]` before each option. A two-layer scorer reads the hidden state
+  at each marker and gives one logit per option.
+* **Arm B (`--arm letters`):** lists the options as A), B), ... and reads the backbone's own masked-word head at the
+  `[MASK]` after "Answer:", over the letters shown. At most 26 options; more are "unsupported".
+
+The recipe follows plan section 8:
+* **Loss:** cross-entropy over the question's options, or against the annotators' shares when an example has them,
+  plus the ordinal penalty on score questions.
+* **Sampling:** temperature 0.5 over domains; each public source counts as one domain.
+* **Lengths:** training leaves out examples over 1,024 tokens. Evaluation reads up to the backbone's limit (Ettin
+  7,999, UltraBERT 32,768) and never truncates; a longer example counts as wrong.
+* **Metrics per set:** accuracy (overall, per question type, generated vs public), ECE, the rule-following rate on
+  counterfactual pairs, unsupported counts, token lengths. Test-unseen is not scored by default.
+* **Saved model:** `model/`, fp16; `GeneralDecider.load` reads it back.
+* **Long runs:** checkpoint and resume work as in `train/train_encoder.py`.
+
+`tests/test_train_general.py` trains a tiny random model with each arm in about 6 s. It checks:
+* the saved model reloads to the same probabilities;
+* the best model is saved, not the last one;
+* a run cut into two sessions matches one uninterrupted run;
+* the length and option limits;
+* the loss terms.
+
+Breaking the restore of the random state or the optimizer, the best-model choice, the length check, the ordinal
+penalty or the scorer reload each makes it fail.
+
+**CPU dry run (`general-dry` kernel, 2026-12-23):** Ettin-150M and UltraBERT-150M, both arms, 30 steps at batch 8.
+Training used the run 3 data and the public mix: 125,509 examples (86,700 generated, 38,809 public), 24 domains.
+
+| | Ettin A | Ettin B | UltraBERT A | UltraBERT B |
+|---|---|---|---|---|
+| Left out (over 1,024 tokens) | 44 | 46 | 57 | 61 |
+| Seconds per step, Kaggle CPU, fp32 | 21.1 | 20.8 | 22.2 | 23.3 |
+| Loss, first and last 5 steps | 1.48 → 1.36 | 2.46 → 1.47 | 2.01 → 1.32 | 3.30 → 1.32 |
+
+* **Everything ran:** all four runs finished and wrote metrics and predictions.
+* **Pause and resume:** Ettin arm A paused at step 15 with exit code 75, saving its checkpoint in 2.1 s, then resumed
+  to step 30.
+* **Training length cap:** costs under 0.05% of the examples.
+* **Accuracies mean nothing:** 30 steps is not training. Rule-following was 0 everywhere, as expected: a model that
+  gives both members of a pair the same answer scores 0.
+* **The evaluation sample was one domain per set:** `--eval-limit` took the first 100 rows, and the files are ordered
+  by domain. It now draws a seeded sample.
+
 ## Status
 
 Built:
@@ -324,6 +372,7 @@ Built:
 * the NIM client, and the NIM bank generator with rule checks and a judge;
 * all 22 pilot domains (table above): 15 training, 3 dev-unseen and 4 test-unseen;
 * loaders for the reused benchmarks (tier C), and the public-data converter;
+* the trainer for arms A and B (section above);
 * tests.
 
 Next, in plan order:
@@ -334,6 +383,8 @@ Next, in plan order:
 5. Done: the Jev Decision Index submission rules are confirmed (plan, section 7.1). A 150M encoder is eligible. The
    weights must be on the Hub, public or shared with the maintainers, because they run the private parts.
 
-Every listed Phase 0 item is done. Before the Phase 1 pilot can train, one piece is missing: a trainer for arm A
-(option markers) and arm B (letters) on these examples. `train/train_encoder.py` only has the 9 fixed aerospace
-heads. A CPU dry run of that trainer closes Phase 0.
+6. Done: the trainer for arms A and B, and its CPU dry run on both backbones (section above). This closes Phase 0.
+
+Next, Phase 1, the pilot (plan, section 10). The trainer scores only files in this format. Gate 1 also needs an
+evaluation script that runs a saved model on aerospace gold (plain-question variant) and on the tier C tasks. Arm B
+needs grouped passes for Banking77's 77 options.

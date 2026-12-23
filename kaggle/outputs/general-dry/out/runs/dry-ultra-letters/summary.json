@@ -1,0 +1,49 @@
+{
+ "best_val_acc": 0.3594,
+ "steps": 30,
+ "records": 240,
+ "elapsed_s": 811.5844235420227,
+ "train_s": 699.8056645393372,
+ "val_s": 111.77875900268555,
+ "train_examples": 125448,
+ "left_out": 61,
+ "domains": 24,
+ "device": "cpu",
+ "sessions": [
+  [
+   0,
+   30
+  ]
+ ],
+ "args": {
+  "arm": "letters",
+  "model": "dmis-lab/UltraBERT-150M",
+  "data": "/kaggle/input/notebooks/sparshnagpal/aerojev-general-build/out/data,/kaggle/input/notebooks/sparshnagpal/aerojev-public-mix/out/public",
+  "out": "/kaggle/working/out/runs/dry-ultra-letters",
+  "results": "/kaggle/working/out/results/dry-ultra-letters",
+  "epochs": 1.0,
+  "lr": 3e-05,
+  "head_lr": 0.001,
+  "batch": 8,
+  "max_len": 1024,
+  "eval_max_len": null,
+  "warmup_ratio": 0.06,
+  "weight_decay": 0.01,
+  "ordinal_weight": 0.5,
+  "domain_temp": 0.5,
+  "opt_context": "none",
+  "eval_every": 15,
+  "val_limit": 64,
+  "sets": "val,test,dev_unseen",
+  "eval_limit": 100,
+  "max_steps": 30,
+  "seed": 0,
+  "device": "cpu",
+  "log_every": 5,
+  "time_budget": null,
+  "ckpt_every": 0,
+  "session_steps": null,
+  "resume": null,
+  "keep_ckpt": false
+ }
+}

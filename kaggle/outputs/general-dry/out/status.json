@@ -1,0 +1,57 @@
+[
+ {
+  "gpu": 0,
+  "job": {
+   "kind": "cmd",
+   "cmd": "{PY} tests/test_train_general.py",
+   "required": true
+  },
+  "rc": 0,
+  "seconds": 17
+ },
+ {
+  "gpu": 0,
+  "job": {
+   "kind": "cmd",
+   "cmd": "{PY} -m train.train_general --arm markers --model jhu-clsp/ettin-encoder-150m --lr 5e-5 --data $(dirname {GGUF:data/train.jsonl}),$(dirname {GGUF:public/train.jsonl}) --out {OUT}/runs/dry-ettin-markers --results {OUT}/results/dry-ettin-markers --max-steps 30 --batch 8 --eval-every 15 --val-limit 64 --eval-limit 100 --log-every 5 --device cpu --max-len 1024 --session-steps 15; [ $? -eq 75 ] && {PY} -m train.train_general --arm markers --model jhu-clsp/ettin-encoder-150m --lr 5e-5 --data $(dirname {GGUF:data/train.jsonl}),$(dirname {GGUF:public/train.jsonl}) --out {OUT}/runs/dry-ettin-markers --results {OUT}/results/dry-ettin-markers --max-steps 30 --batch 8 --eval-every 15 --val-limit 64 --eval-limit 100 --log-every 5 --device cpu --max-len 1024 --resume auto"
+  },
+  "rc": 0,
+  "seconds": 1137
+ },
+ {
+  "gpu": 0,
+  "job": {
+   "kind": "cmd",
+   "cmd": "{PY} -m train.train_general --arm letters --model jhu-clsp/ettin-encoder-150m --lr 5e-5 --data $(dirname {GGUF:data/train.jsonl}),$(dirname {GGUF:public/train.jsonl}) --out {OUT}/runs/dry-ettin-letters --results {OUT}/results/dry-ettin-letters --max-steps 30 --batch 8 --eval-every 15 --val-limit 64 --eval-limit 100 --log-every 5 --device cpu --max-len 1024"
+  },
+  "rc": 0,
+  "seconds": 1013
+ },
+ {
+  "gpu": 0,
+  "job": {
+   "kind": "cmd",
+   "cmd": "{PY} -m train.train_general --arm markers --model dmis-lab/UltraBERT-150M --lr 3e-5 --data $(dirname {GGUF:data/train.jsonl}),$(dirname {GGUF:public/train.jsonl}) --out {OUT}/runs/dry-ultra-markers --results {OUT}/results/dry-ultra-markers --max-steps 30 --batch 8 --eval-every 15 --val-limit 64 --eval-limit 100 --log-every 5 --device cpu --max-len 1024"
+  },
+  "rc": 0,
+  "seconds": 1103
+ },
+ {
+  "gpu": 0,
+  "job": {
+   "kind": "cmd",
+   "cmd": "{PY} -m train.train_general --arm letters --model dmis-lab/UltraBERT-150M --lr 3e-5 --data $(dirname {GGUF:data/train.jsonl}),$(dirname {GGUF:public/train.jsonl}) --out {OUT}/runs/dry-ultra-letters --results {OUT}/results/dry-ultra-letters --max-steps 30 --batch 8 --eval-every 15 --val-limit 64 --eval-limit 100 --log-every 5 --device cpu --max-len 1024"
+  },
+  "rc": 0,
+  "seconds": 1156
+ },
+ {
+  "gpu": 0,
+  "job": {
+   "kind": "cmd",
+   "cmd": "rm -rf {OUT}/runs/*/model"
+  },
+  "rc": 0,
+  "seconds": 0
+ }
+]
