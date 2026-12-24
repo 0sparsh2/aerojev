@@ -3,10 +3,12 @@
   python tests/test_train_general.py
 
 Builds a few records per domain with general/build.py (template text, no keys) plus a fake public set with soft
-targets, a 30-option question and an over-long record, and trains a tiny random ModernBERT a few steps with each arm:
+targets, a 30-option question and over-long records, and trains a tiny random ModernBERT a few steps with each arm:
   - both arms finish and write a loadable model/, predictions for val, test, dev_unseen (not test_unseen) and metrics;
-  - every supported prediction is a distribution over that question's options; the over-long record is left out of
-    training and "unsupported" in evaluation; arm B marks the 30-option question unsupported, arm A scores it;
+  - every supported prediction is a distribution over that question's options; a record over --max-len is left out
+    of training but scored, one over the model's position limit is "unsupported";
+  - both arms score the 30-option question; arm B in grouped passes, whose probabilities are recomputed here pass
+    by pass;
   - GeneralDecider.load gives back exactly the probabilities in the predictions file;
   - arm A cut into two sessions (pause, then --resume auto) gives the same weights, scorer, log and predictions as
     one run;
@@ -140,10 +142,11 @@ def main():
             pv = {p["id"]: p for p in preds(os.path.join(run_dir, "results", "preds_public_val.jsonl"))}
             assert pv["public/fake:val:long"]["unsupported"] is None and pv["public/fake:val:long"]["tokens"] > 600
             assert pv["public/fake:val:huge"]["unsupported"] == "length"
-            want_wide = None if arm == "markers" else "options"
-            assert pv["public/fake:val:wide"]["unsupported"] == want_wide, pv["public/fake:val:wide"]
+            wide = pv["public/fake:val:wide"]
+            assert wide["unsupported"] is None and len(wide["probs"]) == 30, wide
+            assert wide["passes"] == (1 if arm == "markers" else 3), wide  # arm B: 15 + 15 options, then the final
             pm = res["sets"]["public/val"]
-            assert pm["unsupported"] == ({"length": 1} if arm == "markers" else {"length": 1, "options": 1}), pm
+            assert pm["unsupported"] == {"length": 1}, pm
             assert pm["over_train_len"] == 2 and pm["tokens_max"] > 1024, pm  # long and huge
             for name in ("gen_val", "gen_test", "gen_dev_unseen", "public_val"):
                 for p in preds(os.path.join(run_dir, "results", f"preds_{name}.jsonl")):
@@ -158,6 +161,16 @@ def main():
             again = tg.predict(loaded, tok, ex, arm, 1024, "cpu")
             assert [p["probs"] for p in again] == [p["probs"] for p in preds(
                 os.path.join(run_dir, "results", "preds_gen_val.jsonl"))], f"{arm}: reloaded model differs"
+            if arm == "letters":  # the grouped passes, pass by pass
+                q = next(e for e in tg.read_split([pub], "val") if e["id"] == "public/fake:val:wide")
+                ask = lambda options: dict(q, question={**q["question"], "options": options})
+                groups = [q["question"]["options"][:15], q["question"]["options"][15:]]
+                sub = tg.predict(loaded, tok, [ask(g) for g in groups], arm, 1024, "cpu", _round=False)
+                assert all(p["passes"] == 1 and len(p["probs"]) == 15 for p in sub)
+                winners = [g[max(range(15), key=p["probs"].__getitem__)] for g, p in zip(groups, sub)]
+                final = tg.predict(loaded, tok, [ask(winners)], arm, 1024, "cpu", _round=False)[0]["probs"]
+                want = [final[0] * x for x in sub[0]["probs"]] + [final[1] * x for x in sub[1]["probs"]]
+                assert all(abs(a - round(b, 5)) < 1e-9 for a, b in zip(wide["probs"], want)), "grouped passes"
             val = tg.read_split([gen, pub], "val")  # the sample the trainer picks its best model on
             val = random.Random(1).sample(val, 16)
             acc = tg.metrics(tg.predict(loaded, tok, val, arm, 1024, "cpu"))["accuracy"]

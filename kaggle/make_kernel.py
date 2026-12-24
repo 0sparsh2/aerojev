@@ -498,6 +498,8 @@ def bundle():
             t.add(os.path.join(ROOT, d), arcname=d,
                   filter=lambda ti: None if "__pycache__" in ti.name or "data/general" in ti.name
                   or "data/bench" in ti.name else ti)
+        for v in ["plain", "playbook", "playbook-export"]:  # Jev 1.14 on aerospace: eval/eval_general.py compares
+            t.add(os.path.join(ROOT, f"results/jev-{v}/metrics.json"), arcname=f"results/jev-{v}/metrics.json")
     json.dump({"title": "aerojev-bundle", "id": DATASET, "licenses": [{"name": "CC0-1.0"}]},
               open(os.path.join(ROOT, "kaggle/dataset/dataset-metadata.json"), "w"), indent=1)
     print(f"bundle -> {path} ({os.path.getsize(path) / 1e6:.1f} MB)")

@@ -9,15 +9,16 @@ system sees the same text (docs/GENERAL_DECISION_PLAN.md, section 5.2):
                    scorer reads the hidden state at each [OPT] (optionally with the mean of all token states,
                    --opt-context mean) and gives one logit per option.
   letters (arm B)  "Question: ... A) a B) b ... Record: ... Answer: [MASK]"; the backbone's own masked-word head is
-                   read at the [MASK], over the letters of the shown options. At most 26 options.
+                   read at the [MASK], over the letters of the shown options. Training leaves out questions with
+                   more than 26 options; evaluation answers them in grouped passes (grouped_passes).
 The options' logits go through a softmax over that question's options. Loss: cross-entropy against the label, or
 against the annotators' shares when an example has a "target"; plus the ordinal penalty on score questions.
 
 Training draws each example by first drawing its domain with probability proportional to n_domain^--domain-temp
 (0.5: generated domains and public datasets alike), then an example of that domain. Examples longer than --max-len
 tokens (1,024) are left out of training. Evaluation reads up to --eval-max-len (default: the backbone's position limit,
-7,999 for Ettin); longer examples are "unsupported" and count as wrong, as are arm B questions with more than 26
-options. Nothing is ever truncated (the Jev Decision Index's rule).
+7,999 for Ettin); longer examples are "unsupported" and count as wrong. Nothing is ever truncated (the Jev Decision
+Index's rule).
 
 Evaluates --sets (default val, test, dev_unseen; test_unseen is scored once, at the end of the project) in every --data
 directory that has them, and writes <results>/preds_<dir>_<set>.jsonl and <results>/metrics.json: accuracy (overall,
@@ -176,9 +177,10 @@ def example_loss(logits, e, ordinal_weight):
 
 
 @torch.no_grad()
-def predict(model, tok, examples, arm, max_len, device, batch=32):
-    """-> one record per example: its option keys, the probabilities (None if unsupported), why not, and its length
-    in tokens."""
+def predict(model, tok, examples, arm, max_len, device, batch=32, _round=True):
+    """-> one record per example: its option keys, the probabilities (None if unsupported), why not, its length in
+    tokens (the longest pass) and the number of passes. Arm B answers a question with more than 26 options in
+    grouped passes (grouped_passes)."""
     was_training = model.training
     model.eval()
     out = [None] * len(examples)
@@ -194,12 +196,42 @@ def predict(model, tok, examples, arm, max_len, device, batch=32):
         for i, e in enumerate(chunk):
             q = e["question"]
             out[s + i] = {"id": e["id"], "domain": e["domain"], "type": q["type"], "keys": [o["key"] for o in q["options"]],
-                          "probs": [round(p, 5) for p in probs[i]] if i in probs else None,
-                          "unsupported": skipped.get(i), "tokens": lens.get(i), "label": e["label"],
-                          "pair": e.get("pair"),
-                          "rule": e.get("rule")}
+                          "probs": probs.get(i), "unsupported": skipped.get(i), "tokens": lens.get(i), "passes": 1,
+                          "label": e["label"], "pair": e.get("pair"), "rule": e.get("rule")}
+    for j, p in enumerate(out):
+        if p["unsupported"] == "options":
+            p.update(grouped_passes(model, tok, examples[j], arm, max_len, device, batch))
+    if _round:
+        for p in out:
+            p["probs"] = [round(x, 5) for x in p["probs"]] if p["probs"] is not None else None
     model.train(was_training)
     return out
+
+
+def grouped_passes(model, tok, e, arm, max_len, device, batch):
+    """Arm B on a question with more than 26 options. The options are cut, in their order, into the fewest balanced
+    groups of at most 26; each group is asked as its own question, then the group winners are asked against each
+    other. P(option) = P(its group's winner wins the final) x P(option within its group): every option gets a
+    probability and they sum to 1, as the Jev Decision Index requires. Unsupported if any pass is.
+    -> the fields predict() updates."""
+    opts = e["question"]["options"]
+    n = math.ceil(len(opts) / len(contract.LETTERS))
+    size = math.ceil(len(opts) / n)
+    groups = [opts[i:i + size] for i in range(0, len(opts), size)]
+    ask = lambda options: dict(e, question={**e["question"], "options": options})
+    subs = predict(model, tok, [ask(g) for g in groups], arm, max_len, device, batch, _round=False)
+    passes = sum(p["passes"] for p in subs)
+    tokens = max((p["tokens"] or 0) for p in subs) or None
+    bad = next((p["unsupported"] for p in subs if p["probs"] is None), None)
+    if bad:
+        return {"probs": None, "unsupported": bad, "tokens": tokens, "passes": passes}
+    winners = [g[max(range(len(g)), key=p["probs"].__getitem__)] for g, p in zip(groups, subs)]
+    final = predict(model, tok, [ask(winners)], arm, max_len, device, batch, _round=False)[0]
+    if final["probs"] is None:
+        return {"probs": None, "unsupported": final["unsupported"], "tokens": tokens, "passes": passes + 1}
+    probs = [pf * pg for pf, p in zip(final["probs"], subs) for pg in p["probs"]]
+    return {"probs": probs, "unsupported": None, "tokens": max(tokens or 0, final["tokens"] or 0),
+            "passes": passes + final["passes"]}
 
 
 def is_right(p):

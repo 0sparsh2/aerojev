@@ -216,8 +216,8 @@ rows, labels and our scoring code match the benchmarks'.
 * The emotion dataset is in PrismNLI-0.4B's training lineage.
 
 **Limits:**
-* **Arm B handles at most 26 options.** It letters them A–Z, so Banking77's 77 options need grouped passes; arm A
-  has no limit.
+* **Arm B letters options A–Z.** Banking77's 77 options take grouped passes (trainer section below); arm A reads
+  them in one pass.
 * **The MASSIVE question is in English** for every language, as the benchmark asked it.
 * **These are published Jev 1.13 answers.** A Jev 1.14 spot check (about 300 calls) is optional and not run.
 
@@ -324,7 +324,13 @@ data plus the public data. The arms follow plan section 5.2:
 * **Arm A (`--arm markers`):** adds the token `[OPT]` before each option. A two-layer scorer reads the hidden state
   at each marker and gives one logit per option.
 * **Arm B (`--arm letters`):** lists the options as A), B), ... and reads the backbone's own masked-word head at the
-  `[MASK]` after "Answer:", over the letters shown. At most 26 options; more are "unsupported".
+  `[MASK]` after "Answer:", over the letters shown. Training leaves out questions with more than 26 options.
+  Evaluation answers them in grouped passes:
+  * the options are cut, in order, into the fewest balanced groups of at most 26, and each group is asked on its own;
+  * the group winners are then asked against each other;
+  * an option's probability is P(its group's winner wins the final) × P(the option within its group).
+
+  So every option gets a probability, and they sum to 1, as the Index requires. Banking77 takes 4 passes.
 
 The recipe follows plan section 8:
 * **Loss:** cross-entropy over the question's options, or against the annotators' shares when an example has them,
@@ -365,6 +371,33 @@ Training used the run 3 data and the public mix: 125,509 examples (86,700 genera
 * **The evaluation sample was one domain per set:** `--eval-limit` took the first 100 rows, and the files are ordered
   by domain. It now draws a seeded sample.
 
+## Gate 1 evaluation
+
+```bash
+python -m eval.eval_general --model runs/gen-a/model --out results/gen-a          # both tiers, plain variant
+python -m eval.eval_general --model runs/gen-a/model --out results/gen-a-pb --tiers aerospace --variant playbook
+```
+
+`eval/eval_general.py` runs a saved general model on the two tiers that decide Gate 1. Neither needs new Jev calls.
+
+* **Tier A, aerospace:**
+  * **Inputs:** every record of `data/processed` (val, test, gold, injection) with all 12 catalogue questions. These
+    are exactly the instructions and options `eval/jev.py` sent Jev 1.14; the test checks this for all three
+    variants.
+  * **Scoring:** by `aerojev.metrics.summarize`, the code behind `results/jev-*/metrics.json`, so the numbers sit
+    directly beside Jev's. Also reported: the held-out questions, and gold with shuffled options.
+* **Tier C:** the 16 tasks above, scored by `benchmarks.score` next to every published system on the same rows.
+* **Gate 1 verdict:** pass if the model is within 5 points of Jev on either route:
+  * aerospace gold, mean accuracy over the 9 core questions, plain variant: Jev 1.14 scores 0.869;
+  * the mean accuracy over the 16 tier C tasks: Jev 1.13 scores about 0.818 (table above).
+
+  The verdict counts as complete only for the plain variant, with no `--limit` and both tiers in full.
+
+`tests/test_eval_general.py` runs both tiers with a tiny model of each arm in about 5 s, using stand-ins for the
+benchmark tasks. It also checks that unsupported answers count as wrong and that either route passes the gate.
+Dropping the playbook text, scoring unsupported answers as uniform, or requiring both routes each makes it fail. A
+smoke run on the 16 real tasks (20 rows each, tiny model) went through, Banking77 included.
+
 ## Status
 
 Built:
@@ -385,6 +418,7 @@ Next, in plan order:
 
 6. Done: the trainer for arms A and B, and its CPU dry run on both backbones (section above). This closes Phase 0.
 
-Next, Phase 1, the pilot (plan, section 10). The trainer scores only files in this format. Gate 1 also needs an
-evaluation script that runs a saved model on aerospace gold (plain-question variant) and on the tier C tasks. Arm B
-needs grouped passes for Banking77's 77 options.
+7. Done: the Gate 1 evaluation script and grouped passes for arm B (section above).
+
+Next, Phase 1, the pilot (plan, section 10): train both arms on both backbones on GPU, then run the Gate 1
+evaluation on each.

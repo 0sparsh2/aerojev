@@ -47,8 +47,13 @@ both arms on Ettin-150M and UltraBERT-150M for 30 steps on the full pilot mix: 1
 run finished; one paused and resumed. Fewer than 0.05% of examples exceed the 1,024-token training cap. A step at
 batch 8 takes 21-23 s on Kaggle's CPU. Details are in `general/README.md`.
 
-**Still missing before the pilot can pass Gate 1:** an evaluation script that runs a saved general model on aerospace
-gold (plain-question variant) and the tier C tasks. Arm B needs grouped passes for more than 26 options.
+**Gate 1 evaluation (2026-12-23):** `eval/eval_general.py` runs a saved general model on:
+* aerospace, with the same inputs and scoring code as the Jev 1.14 runs: gold 0.869, plain variant;
+* the 16 tier C tasks, next to Jev 1.13: mean about 0.818.
+
+It writes the Gate 1 verdict. Arm B answers questions with more than 26 options in grouped passes.
+
+**Next:** the Phase 1 pilot on GPU.
 
 Nothing has been trained beyond the 30-step dry run. Every hour, size and cost below is an estimate
 unless it cites a measurement from this repo or a published source.
@@ -208,7 +213,8 @@ it never saw.
 * **A:** the hidden state at each `[OPT]` (a new learned token), optionally concatenated with the mean of the record
   tokens, goes through a two-layer scorer that outputs one logit per option.
 * **B:** `A) ... B) ... Answer: [MASK]`, read off the letter logits.
-  * **Limit:** 26 options; more need grouped passes, as JevK5 does above 16.
+  * **Limit:** 26 letters per pass; more options take grouped passes, as JevK5 does above 16
+    (`train/train_general.py`, `grouped_passes`).
   * **Letter bias:** training shuffles option order; `permutation_consistency` measures what bias remains.
 * **Types:** `choice` is a softmax over the options; `score` uses the given order plus our ordinal penalty; `noul` is
   two options, yes and no.
